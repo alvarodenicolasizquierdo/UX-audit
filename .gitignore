@@ -1,0 +1,23 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-error.log*
+
+# Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Audit output artifacts
+screenshots/
+traces/
+*.trace.zip
+
+# Env / local config
+.env
+.env.local
+.claude/settings.local.json
+
+# OS
+.DS_Store
