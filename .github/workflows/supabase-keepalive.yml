@@ -1,0 +1,33 @@
+name: Supabase keep-alive
+
+# Prevents the free-tier Supabase project (legionarios-analytics) from being
+# paused after ~7 days of inactivity by sending a lightweight external request
+# to the REST API on a schedule. Internal DB activity (e.g. pg_cron) does NOT
+# count toward Supabase's activity check — the request must come from outside.
+
+on:
+  schedule:
+    # Every 2 days at 06:00 UTC (well under the ~7-day inactivity window).
+    - cron: "0 6 */2 * *"
+  workflow_dispatch: {}
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase REST endpoint
+        env:
+          # Fall back to the public values (the anon key already ships in the
+          # site's client-side track.js). Override via repo secrets if desired.
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL || 'https://tbrkzcvswxxcjbtbumtp.supabase.co' }}
+          SUPABASE_KEY: ${{ secrets.SUPABASE_KEY || 'sb_publishable_F2m5e5ryGb9zGZyHqYJyPg_9qFQZ7Lb' }}
+        run: |
+          set -euo pipefail
+          code=$(curl -sS -o /dev/null -w "%{http_code}" \
+            -H "apikey: ${SUPABASE_KEY}" \
+            "${SUPABASE_URL}/rest/v1/pageviews?select=session_id&limit=1")
+          echo "Supabase responded with HTTP ${code}"
+          case "${code}" in
+            2*|401|403|406) echo "Project is awake."; exit 0 ;;
+            *) echo "Unexpected response — project may be down."; exit 1 ;;
+          esac
